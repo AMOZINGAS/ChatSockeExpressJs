@@ -12,7 +12,13 @@
 </head>
 
 <body>
-     <ul id="messages">
+
+    <h3>Usuario: <span id="me"></span></h3>
+    <h4>Usuarios en línea:</h4>
+    <ul id="online"></ul>
+
+    <div id="typing"></div>
+    <ul id="messages">
 
     </ul>
     <form action="" id="form">
@@ -21,10 +27,21 @@
         <button>Send</button>
 
     </form>
+
+    <h4>Mensaje privado</h4>
+    <input id="pmUser" placeholder="Usuario destino">
+    <input id="pmMsg" placeholder="Mensaje privado">
+    <button id="sendPm">Enviar privado</button>
+
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script>
 
         var socket = io();
+
+        let username = prompt("Ingresa tu nombre:");
+        document.getElementById("me").textContent = username;
+        socket.emit("register", username);
+
         var form = document.getElementById('form');
         var input = document.getElementById('input');
         var messages = document.getElementById('messages')
@@ -41,13 +58,68 @@
 
         });
 
-        socket.on('chat message', function(msg){
+        input.addEventListener("input", () => {
+
+            socket.emit("typing");
+
+        });
+
+        socket.on('chat message', function(data){
 
             let item = document.createElement('li');
-            item.textContent = msg;
+            item.textContent = `${data.user}: ${data.msg}`;
             messages.appendChild(item);
             window.scrollTo(0, document.body.scrollHeight);
-        })
+
+        });
+
+        socket.on("serverMessage", (msg) => {
+
+            let item = document.createElement("li");
+            item.textContent = msg;
+            item.style.fontStyle = "italic";
+            messages.appendChild(item);
+
+        });
+
+        socket.on("typing", (user) => {
+
+            let t = document.getElementById("typing");
+            t.textContent = `${user} está escribiendo...`;
+            setTimeout(() => t.textContent = "", 1000);
+
+        });
+
+        socket.on("onlineUsers", (list) => {
+
+            let o = document.getElementById("online");
+            o.innerHTML = "";
+            list.forEach(u => {
+
+                let li = document.createElement("li");
+                li.textContent = u;
+                o.appendChild(li);
+
+            });
+
+        });
+
+        document.getElementById("sendPm").addEventListener("click", () => {
+           
+            let to = document.getElementById("pmUser").value;
+            let message = document.getElementById("pmMsg").value;
+            socket.emit("private message", { to, message });
+        
+        });
+
+        socket.on("private message", ({ from, message }) => {
+            
+            let item = document.createElement("li");
+            item.textContent = `(Privado de ${from}): ${message}`;
+            item.style.color = "red";
+            messages.appendChild(item);
+
+        });
         
 
     </script>
